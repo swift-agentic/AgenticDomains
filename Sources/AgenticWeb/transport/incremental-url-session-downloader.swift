@@ -26,6 +26,9 @@ public final class IncrementalURLSessionDownloader: NSObject, @unchecked Sendabl
         var body = Data()
         var redirectCount = 0
         var completed = false
+        /// The transfer finished; the body waits for the connected-address check.
+        var finishPending = false
+        var metricsChecked = false
 
         init(
             maxBytes: Int,
@@ -85,6 +88,11 @@ public final class IncrementalURLSessionDownloader: NSObject, @unchecked Sendabl
         _ = try policy.validate(
             urlString: url.absoluteString
         )
+        if let host = url.host {
+            try policy.requirePublicAddresses(
+                of: host
+            )
+        }
 
         return try await withCheckedThrowingContinuation { continuation in
             let task = session.dataTask(
@@ -237,6 +245,11 @@ extension IncrementalURLSessionDownloader: URLSessionDataDelegate, URLSessionTas
             _ = try policy.validate(
                 urlString: redirectedURL.absoluteString
             )
+            if let host = redirectedURL.host {
+                try policy.requirePublicAddresses(
+                    of: host
+                )
+            }
         } catch {
             fail(
                 taskID: task.taskIdentifier,
@@ -286,10 +299,77 @@ extension IncrementalURLSessionDownloader: URLSessionDataDelegate, URLSessionTas
             return
         }
 
+        #if canImport(FoundationNetworking)
         finishSuccess(
             taskID: task.taskIdentifier
         )
+        #else
+        // The body is returned only once the connected address is checked
+        // (metrics usually arrive first). A name can resolve differently for
+        // the connection than for `requirePublicAddresses` (DNS rebinding);
+        // this catches it before anything reaches the caller.
+        let ready = stateQueue.sync { () -> Bool in
+            guard let state = states[task.taskIdentifier] else {
+                return false
+            }
+            state.finishPending = true
+            return state.metricsChecked
+        }
+
+        if ready {
+            finishSuccess(
+                taskID: task.taskIdentifier
+            )
+        } else {
+            DispatchQueue.global().asyncAfter(deadline: .now() + 2) { [weak self] in
+                self?.fail(
+                    taskID: task.taskIdentifier,
+                    error: WebToolError.transportFailure(
+                        "The connected address could not be checked."
+                    )
+                )
+            }
+        }
+        #endif
     }
+
+    #if !canImport(FoundationNetworking)
+    public func urlSession(
+        _ session: URLSession,
+        task: URLSessionTask,
+        didFinishCollecting metrics: URLSessionTaskMetrics
+    ) {
+        _ = session
+
+        let blocked = metrics.transactionMetrics
+            .compactMap(\.remoteAddress)
+            .first { !policy.allowsConnected(address: $0) }
+
+        if let blocked {
+            fail(
+                taskID: task.taskIdentifier,
+                error: WebToolError.privateNetworkHost(
+                    blocked
+                )
+            )
+            return
+        }
+
+        let pending = stateQueue.sync { () -> Bool in
+            guard let state = states[task.taskIdentifier] else {
+                return false
+            }
+            state.metricsChecked = true
+            return state.finishPending
+        }
+
+        if pending {
+            finishSuccess(
+                taskID: task.taskIdentifier
+            )
+        }
+    }
+    #endif
 }
 
 private extension IncrementalURLSessionDownloader {

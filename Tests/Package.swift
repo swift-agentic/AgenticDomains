@@ -25,6 +25,11 @@ let package = Package(
             targets: ["AgenticProcessesTests"]
         ),
 
+        .executable(
+            name: "t_agentic_web",
+            targets: ["AgenticWebTests"]
+        ),
+
     ],
     dependencies: [
         .package(url: "https://github.com/swift-agentic/Agentic.git", branch: "master"),
@@ -75,6 +80,14 @@ let package = Package(
                 .product(name: "AgenticProcesses", package: "AgenticDomains"),
                 .product(name: "Agentic", package: "Agentic"),
                 .product(name: "AgenticIO", package: "AgenticIO"),
+                .product(name: "Testing", package: "Testing"),
+            ]
+        ),
+
+        .executableTarget(
+            name: "AgenticWebTests",
+            dependencies: [
+                .product(name: "AgenticWeb", package: "AgenticDomains"),
                 .product(name: "Testing", package: "Testing"),
             ]
         ),

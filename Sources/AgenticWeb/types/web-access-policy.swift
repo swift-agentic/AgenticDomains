@@ -106,9 +106,15 @@ public struct WebAccessPolicy: Sendable, Codable, Hashable {
             throw WebToolError.invalidURL(urlString)
         }
 
+        // `example.com.` is `example.com`, and `localhost.` is `localhost`.
+        var canonicalHost = host
+        while canonicalHost.hasSuffix(".") {
+            canonicalHost.removeLast()
+        }
+
         let origin = try parsedOrigin(
             scheme: scheme,
-            host: host,
+            host: canonicalHost,
             port: components.port,
             originalURLString: urlString
         )
@@ -152,13 +158,48 @@ public struct WebAccessPolicy: Sendable, Codable, Hashable {
         }
 
         if !allowPrivateNetworks,
-           isPrivateOrLocal(host: origin.host) {
+           isPrivateOrLocal(host: canonicalHost) || isPrivateOrLocal(host: origin.host) {
             throw WebToolError.privateNetworkHost(
                 origin.host
             )
         }
 
         return url
+    }
+
+    /// Refuses a host name that resolves to any non-public address. `validate`
+    /// checks the URL as written; this checks where a name leads, so an
+    /// internal DNS name is refused too. Run it before each connection,
+    /// redirects included. Does nothing with `allowPrivateNetworks`.
+    public func requirePublicAddresses(
+        of host: String,
+        resolve: (String) throws -> [WebNetworkAddress] = WebNetworkAddress.resolve
+    ) throws {
+        guard !allowPrivateNetworks else {
+            return
+        }
+
+        if let literal = WebNetworkAddress(literal: host) {
+            guard literal.isPublic else {
+                throw WebToolError.privateNetworkHost(host)
+            }
+            return
+        }
+
+        let addresses = try resolve(host)
+        guard !addresses.isEmpty else {
+            throw WebToolError.transportFailure("Could not resolve \(host)")
+        }
+        if let blocked = addresses.first(where: { !$0.isPublic }) {
+            throw WebToolError.privateNetworkHost("\(host) (\(blocked))")
+        }
+    }
+
+    /// Whether a connected peer's address string is allowed.
+    public func allowsConnected(
+        address: String
+    ) -> Bool {
+        allowPrivateNetworks || (WebNetworkAddress(literal: address)?.isPublic ?? false)
     }
 }
 
@@ -317,13 +358,23 @@ private extension WebAccessPolicy {
     func isPrivateOrLocal(
         host: String
     ) -> Bool {
+        let host = host.lowercased()
+
+        // Names that only ever mean this machine or its link.
         if host == "localhost"
-            || host == "0.0.0.0"
-            || host == "::1" {
+            || host.hasSuffix(".localhost")
+            || host.hasSuffix(".local")
+            || host.hasSuffix(".home.arpa") {
             return true
         }
 
-        if host.hasSuffix(".local") {
+        // Every spelling of an address the resolver accepts.
+        if let address = WebNetworkAddress(literal: host) {
+            return !address.isPublic
+        }
+
+        if host == "0.0.0.0"
+            || host == "::1" {
             return true
         }
 
