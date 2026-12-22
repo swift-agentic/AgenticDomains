@@ -40,10 +40,12 @@ public extension Shell {
 
 public extension Shell.CommandPolicy {
     /// Characters that let one command line run, chain, redirect or expand into something else.
+    /// Quotes are not among them: with every other one refused, a quote
+    /// only groups an argument (`git commit -m "one line"`).
     static let metacharacters: Set<Character> = [
         ";", "&", "|", "`", "$", "(", ")", "{", "}",
         "<", ">", "*", "?", "[", "]", "~", "!", "#",
-        "\\", "'", "\"", "\n", "\r",
+        "\\", "\n", "\r",
     ]
 
     /// Never `.observe`: a command is `.boundedmutate` only when it is a plain
@@ -67,10 +69,12 @@ public extension Shell.CommandPolicy {
             return nil
         }
 
+        // A quoted program name could hide what runs: the first word is plain.
         return command
             .split(whereSeparator: \.isWhitespace)
             .first
             .map(String.init)
+            .flatMap { $0.contains(where: { $0 == "'" || $0 == "\"" }) ? nil : $0 }
     }
 
     func timeoutSeconds(

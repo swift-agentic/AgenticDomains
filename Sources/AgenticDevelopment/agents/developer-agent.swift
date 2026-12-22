@@ -26,7 +26,8 @@ public extension Development.Agents {
             available: .agents(Worker.self),
             // Source and shell tools come visible from GeneralPurpose.
             visible: .tools(
-                Git.Tools.RepositoryState.self
+                Git.Tools.RepositoryState.self,
+                Git.Tools.Diff.self
             )
                 + .agents(Worker.self),
             // Development's Worker replaces the general one.
