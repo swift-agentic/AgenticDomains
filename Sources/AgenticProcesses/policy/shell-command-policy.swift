@@ -18,7 +18,7 @@ public extension Shell {
 
         public init(
             shell: String = "/bin/zsh",
-            environment: ProcessEnvironment = .inherited,
+            environment: ProcessEnvironment = Shell.CommandPolicy.inheritedEnvironment,
             boundedPrograms: Set<String> = [],
             defaultTimeoutSeconds: Int = 120,
             maximumTimeoutSeconds: Int = 600,
@@ -35,6 +35,13 @@ public extension Shell {
         }
 
         public static let standard = Self()
+
+        /// The host's environment without what only the host may hold: the
+        /// terminal's program-resume token (`OSC7577_TOKEN`). A command that
+        /// had it could register what the terminal runs after a restart.
+        public static let inheritedEnvironment = ProcessEnvironment.inheritedUpdating([
+            "OSC7577_TOKEN": nil,
+        ])
     }
 }
 

@@ -150,19 +150,34 @@ public extension Shell.Tools {
                 input,
                 in: context
             )
-            let result = try await ProcessRunner().run(
-                .init(
-                    executable: .path(run.policy.shell),
-                    arguments: [
-                        "-c",
-                        run.command,
-                    ],
-                    workingDirectory: run.workingDirectory,
-                    environment: run.policy.environment,
-                    outputLimit: run.policy.outputLimit,
-                    timeout: .seconds(run.timeoutSeconds)
+            // Output reaches the run's stdout and stderr documents while the
+            // command runs, not only its tail at the end.
+            let standardOutput = Shell.OutputRelay(kind: .standard_output)
+            let standardError = Shell.OutputRelay(kind: .standard_error)
+            let result: ProcessResult
+            do {
+                result = try await ProcessRunner().run(
+                    .init(
+                        executable: .path(run.policy.shell),
+                        arguments: [
+                            "-c",
+                            run.command,
+                        ],
+                        workingDirectory: run.workingDirectory,
+                        environment: run.policy.environment,
+                        outputLimit: run.policy.outputLimit,
+                        timeout: .seconds(run.timeoutSeconds)
+                    ),
+                    onStdout: { await standardOutput.receive($0) },
+                    onStderr: { await standardError.receive($0) }
                 )
-            )
+            } catch {
+                await standardOutput.finish()
+                await standardError.finish()
+                throw error
+            }
+            await standardOutput.finish()
+            await standardError.finish()
             let stdout = tail(
                 result.stdoutText,
                 limit: run.policy.resultCharacterLimit
