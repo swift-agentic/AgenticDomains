@@ -6,7 +6,7 @@ import Mail
 import MailConnection
 import MailFrame
 import MailIndex
-import Testing
+import TestFlows
 
 /// A scripted IMAP server for building an index without the fake server's command set.
 actor ScriptedIMAP: MailTransport {
@@ -104,7 +104,7 @@ enum OrganizeTests {
 
         do {
             _ = try await Email.Tools.Plan().call(.init(account: "work", action: "move", value: "Pruned", reason: "x", uids: [1]), in: context)
-            throw TestFlowAssertionFailure(label: "uids", message: "uids without a mailbox should be refused")
+            throw TestAssertionFailure(label: "uids", message: "uids without a mailbox should be refused")
         } catch Email.Failure.invalidInput(let message) {
             try Expect.contains(message, "need mailbox", "Says what to add")
         }

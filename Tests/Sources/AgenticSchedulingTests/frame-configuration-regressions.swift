@@ -2,7 +2,7 @@ import Agentic
 import AgenticScheduling
 import Foundation
 import Frame
-import Testing
+import TestFlows
 
 enum SchedulingFrameTests {
     static let team = """

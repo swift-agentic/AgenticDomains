@@ -1,7 +1,7 @@
 import Agentic
 import AgenticScheduling
 import Foundation
-import Testing
+import TestFlows
 
 /// Two trainers with their own sessions, a shared duo calendar, offered
 /// concept slots, cancellation records and an internal day, on Wednesday

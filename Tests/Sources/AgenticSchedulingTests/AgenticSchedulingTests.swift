@@ -1,27 +1,12 @@
 import Agentic
 import AgenticScheduling
 import Foundation
-import Testing
-
-private enum AgenticSchedulingTestingFailure: Error {
-    case failed
-}
+import TestFlows
 
 @main
 struct AgenticSchedulingTestingMain {
-    static func main() async throws {
-        let reporter = PlainTextTestReporter(
-            output: ClosureTestTextOutput { text in
-                FileHandle.standardOutput.write(Data(text.utf8))
-            }
-        )
-        let result = await TestRunner.run(
-            AgenticSchedulingTestSuite.suite,
-            sink: reporter
-        )
-        if result.isFailure {
-            throw AgenticSchedulingTestingFailure.failed
-        }
+    static func main() async {
+        await TestFlowCLI.run(AgenticSchedulingTestSuite.suite)
     }
 }
 

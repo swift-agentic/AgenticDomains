@@ -2,7 +2,7 @@ import Agentic
 import AgenticScheduling
 import AgenticStandard
 import Foundation
-import Testing
+import TestFlows
 
 private typealias F = SchedulingFixture
 

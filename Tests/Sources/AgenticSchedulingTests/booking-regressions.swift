@@ -2,7 +2,7 @@ import Agentic
 import AgenticScheduling
 import Foundation
 import Reporting
-import Testing
+import TestFlows
 
 private typealias F = SchedulingFixture
 
@@ -122,7 +122,7 @@ enum SchedulingBookingTests {
         guard let section = preflight.preview.sections.first,
               case .report(let card) = section.content,
               case .event(let event)? = card.blocks.first else {
-            throw TestFlowAssertionFailure(label: "event card", message: "Book previews an event card")
+            throw TestAssertionFailure(label: "event card", message: "Book previews an event card")
         }
         try Expect.equal(section.title, "Event", "The approval menu names the preview")
         try Expect.equal(event.change, .create, "A new event")
@@ -133,14 +133,14 @@ enum SchedulingBookingTests {
         try Expect.true(overlapping.overlaps.contains { $0.contains("Standup") }, "Result names the overlap")
         let shown = try Expect.notNil(book.present(overlapping, input: clash, preflight: preflight), "A booking presents its card")
         guard case .event(let written)? = shown.document.blocks.first else {
-            throw TestFlowAssertionFailure(label: "written card", message: "The result is an event card")
+            throw TestAssertionFailure(label: "written card", message: "The result is an event card")
         }
         try Expect.equal(shown.placement, .attachment, "Under the answer")
         try Expect.equal(written.title, "Call", "The written title")
         try Expect.notNil(written.context, "The approved day view is kept, not fetched again")
         let unreviewed = try Expect.notNil(book.present(overlapping, input: clash, preflight: nil), "Without a review, a card from the output")
         guard case .event(let plain)? = unreviewed.document.blocks.first else {
-            throw TestFlowAssertionFailure(label: "written card", message: "The result is an event card")
+            throw TestAssertionFailure(label: "written card", message: "The result is an event card")
         }
         try Expect.isNil(plain.context, "No day view without the review")
 
@@ -198,7 +198,7 @@ enum SchedulingBookingTests {
         let preflight = try await book.preflight(input, in: context)
         guard case .report(let document)? = preflight.preview.sections.first?.content,
               case .event(let card)? = document.blocks.first else {
-            throw TestFlowAssertionFailure(label: "event card", message: "Book previews an event card")
+            throw TestAssertionFailure(label: "event card", message: "Book previews an event card")
         }
         try Expect.equal(card.alerts, [15, 1440], "Alerts once each, soonest first")
         try Expect.equal(card.recurrence, "every week, 5 times", "Repetition in words")
@@ -254,7 +254,7 @@ enum SchedulingBookingTests {
         try Expect.true(preflight.summary.contains("Client visit"), "Approval names the event")
         guard case .report(let changed)? = preflight.preview.sections.first?.content,
               case .event(let card)? = changed.blocks.first else {
-            throw TestFlowAssertionFailure(label: "event card", message: "Update previews an event card")
+            throw TestAssertionFailure(label: "event card", message: "Update previews an event card")
         }
         try Expect.equal(card.change, .update, "A changed event")
         try Expect.notNil(card.previous, "Where it was")

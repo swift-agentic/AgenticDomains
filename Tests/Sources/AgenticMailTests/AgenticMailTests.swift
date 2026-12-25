@@ -6,27 +6,12 @@ import IMAP
 import Mail
 import MailFrame
 import Reporting
-import Testing
-
-private enum AgenticMailTestingFailure: Error {
-    case failed
-}
+import TestFlows
 
 @main
 struct AgenticMailTestingMain {
-    static func main() async throws {
-        let reporter = PlainTextTestReporter(
-            output: ClosureTestTextOutput { text in
-                FileHandle.standardOutput.write(Data(text.utf8))
-            }
-        )
-        let result = await TestRunner.run(
-            AgenticMailTestSuite.suite,
-            sink: reporter
-        )
-        if result.isFailure {
-            throw AgenticMailTestingFailure.failed
-        }
+    static func main() async {
+        await TestFlowCLI.run(AgenticMailTestSuite.suite)
     }
 }
 
@@ -180,7 +165,7 @@ enum EmailTests {
         try Expect.contains(preflight.summary, "attaching offerte.pdf", "Approval names the attachment")
         guard let section = preflight.preview.sections.first,
               case .report(let card) = section.content else {
-            throw TestFlowAssertionFailure(label: "message card", message: "Send previews a message card")
+            throw TestAssertionFailure(label: "message card", message: "Send previews a message card")
         }
         let shown = ReportMarkdown.render(card)
         try Expect.equal(section.title, "Message", "The approval menu names the preview")
@@ -198,13 +183,13 @@ enum EmailTests {
 
         do {
             _ = try await Email.Tools.Send().preflight(.init(account: "team", to: ["jan@example.org"], subject: "x", body: "y", attachments: ["/etc/hosts"]), in: context)
-            throw TestFlowAssertionFailure(label: "outside", message: "a file outside the workspace must be refused")
+            throw TestAssertionFailure(label: "outside", message: "a file outside the workspace must be refused")
         } catch Email.Failure.attachmentOutside {
         }
         do {
             _ = try await Email.Tools.Send().preflight(.init(account: "team", to: ["jan@example.org"], subject: "x"), in: context)
             _ = try await Email.Tools.Send().call(.init(account: "team", to: ["jan@example.org"], subject: "x"), in: context)
-            throw TestFlowAssertionFailure(label: "body", message: "a message without a body must be refused")
+            throw TestAssertionFailure(label: "body", message: "a message without a body must be refused")
         } catch Email.Failure.missingBody {
         }
     }
@@ -233,7 +218,7 @@ enum EmailTests {
 
         do {
             _ = try await Email.Tools.SaveAttachment().call(.init(uid: 43, filenames: ["other.pdf"]), in: context)
-            throw TestFlowAssertionFailure(label: "unknown", message: "an unknown filename should be refused")
+            throw TestAssertionFailure(label: "unknown", message: "an unknown filename should be refused")
         } catch Email.Failure.unknownAttachment(let name, _) {
             try Expect.equal(name, "other.pdf", "Names the missing attachment")
         }
@@ -268,7 +253,7 @@ enum EmailTests {
 
         do {
             _ = try await Email.Tools.Send().call(message("personal"), in: context)
-            throw TestFlowAssertionFailure(label: "send", message: "drafts-only account must not send")
+            throw TestAssertionFailure(label: "send", message: "drafts-only account must not send")
         } catch Email.Failure.sendingNotAllowed {
         }
     }
@@ -299,7 +284,7 @@ enum EmailTests {
         try Expect.isNil(plain.messages.first?.thread_id, "No thread IDs off Gmail")
         do {
             _ = try await Email.Tools.Search().call(.init(gmail_query: "has:attachment"), in: try context(recorder))
-            throw TestFlowAssertionFailure(label: "gmail", message: "should be refused")
+            throw TestAssertionFailure(label: "gmail", message: "should be refused")
         } catch IMAPError.unsupported(let capability) {
             try Expect.equal(capability, "X-GM-EXT-1", "Says Gmail is required")
         }
@@ -359,7 +344,7 @@ enum EmailTests {
         } catch Email.Failure.sendingNotAllowed {
             return
         }
-        throw TestFlowAssertionFailure(label: label, message: "the access profile should refuse this")
+        throw TestAssertionFailure(label: label, message: "the access profile should refuse this")
     }
 
     static func unconfigured() async throws {
@@ -369,7 +354,7 @@ enum EmailTests {
         ))
         do {
             _ = try await Email.Tools.ListAccounts().call(.init(), in: missing)
-            throw TestFlowAssertionFailure(label: "missing", message: "should fail")
+            throw TestAssertionFailure(label: "missing", message: "should fail")
         } catch let failure as Email.Failure {
             try Expect.contains(failure.explanation, "no .frame file in \(empty.path)", "Says where configuration is expected")
             try Expect.contains(failure.explanation, "email example", "Points to the email CLI")

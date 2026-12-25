@@ -2,7 +2,7 @@ import Agentic
 import AgenticConfiguration
 import AgenticScheduling
 import Foundation
-import Testing
+import TestFlows
 
 /// A source that only lists calendars.
 private struct CalendarListSource: CalendarSource {

@@ -37,7 +37,7 @@ let package = Package(
         .package(url: "https://github.com/swift-lco/Errors.git", branch: "master"),
         .package(url: "https://github.com/swift-lco/Reporting.git", branch: "master"),
         .package(url: "https://github.com/swift-sdk/Mail.git", branch: "master"),
-        .package(url: "https://github.com/swift-tooling/Testing.git", branch: "master"),
+        .package(url: "https://github.com/swift-tooling/TestFlows.git", branch: "master"),
         .package(url: "https://github.com/lco-langs/Frame.git", branch: "master"),
         .package(path: ".."),
     ],
@@ -53,7 +53,7 @@ let package = Package(
                 .product(name: "AgenticConfiguration", package: "Agentic"),
                 .product(name: "AgenticStandard", package: "Agentic"),
                 .product(name: "Frame", package: "Frame"),
-                .product(name: "Testing", package: "Testing"),
+                .product(name: "TestFlows", package: "TestFlows"),
                 .product(name: "Reporting", package: "Reporting"),
             ]
         ),
@@ -70,7 +70,7 @@ let package = Package(
                 .product(name: "MailFrame", package: "Mail"),
                 .product(name: "MailIndex", package: "Mail"),
                 .product(name: "Errors", package: "Errors"),
-                .product(name: "Testing", package: "Testing"),
+                .product(name: "TestFlows", package: "TestFlows"),
             ]
         ),
 
@@ -80,7 +80,7 @@ let package = Package(
                 .product(name: "AgenticProcesses", package: "AgenticDomains"),
                 .product(name: "Agentic", package: "Agentic"),
                 .product(name: "AgenticIO", package: "AgenticIO"),
-                .product(name: "Testing", package: "Testing"),
+                .product(name: "TestFlows", package: "TestFlows"),
             ]
         ),
 
@@ -88,7 +88,7 @@ let package = Package(
             name: "AgenticWebTests",
             dependencies: [
                 .product(name: "AgenticWeb", package: "AgenticDomains"),
-                .product(name: "Testing", package: "Testing"),
+                .product(name: "TestFlows", package: "TestFlows"),
             ]
         ),
 

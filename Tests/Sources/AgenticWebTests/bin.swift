@@ -1,29 +1,14 @@
 import AgenticWeb
 import Foundation
-import Testing
+import TestFlows
 
 // Security scan 2026-12-12, F6: the private-network guard checked only the host
 // string. plans/code/agentic/issues/security/2026-12-12-web-fetch-ssrf-host-string.md
 
-private enum AgenticWebTestingFailure: Error {
-    case failed
-}
-
 @main
 struct AgenticWebTestingMain {
-    static func main() async throws {
-        let reporter = PlainTextTestReporter(
-            output: ClosureTestTextOutput { text in
-                FileHandle.standardOutput.write(Data(text.utf8))
-            }
-        )
-        let result = await TestRunner.run(
-            AgenticWebTestSuite.suite,
-            sink: reporter
-        )
-        if result.isFailure {
-            throw AgenticWebTestingFailure.failed
-        }
+    static func main() async {
+        await TestFlowCLI.run(AgenticWebTestSuite.suite)
     }
 }
 

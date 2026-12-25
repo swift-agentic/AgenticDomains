@@ -2,27 +2,12 @@ import Agentic
 import AgenticIO
 import AgenticProcesses
 import Foundation
-import Testing
-
-private enum AgenticProcessesTestingFailure: Error {
-    case failed
-}
+import TestFlows
 
 @main
 struct AgenticProcessesTestingMain {
-    static func main() async throws {
-        let reporter = PlainTextTestReporter(
-            output: ClosureTestTextOutput { text in
-                FileHandle.standardOutput.write(Data(text.utf8))
-            }
-        )
-        let result = await TestRunner.run(
-            AgenticProcessesTestSuite.suite,
-            sink: reporter
-        )
-        if result.isFailure {
-            throw AgenticProcessesTestingFailure.failed
-        }
+    static func main() async {
+        await TestFlowCLI.run(AgenticProcessesTestSuite.suite)
     }
 }
 

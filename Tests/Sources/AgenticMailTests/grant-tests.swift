@@ -2,7 +2,7 @@ import Agentic
 import AgenticMail
 import Foundation
 import MailFrame
-import Testing
+import TestFlows
 
 enum GrantTests {
     static func expectAccessRequired(
@@ -14,7 +14,7 @@ enum GrantTests {
         } catch Email.Failure.accessRequired {
             return
         }
-        throw TestFlowAssertionFailure(label: label, message: "should need a grant")
+        throw TestAssertionFailure(label: label, message: "should need a grant")
     }
 
     static func nothingByDefault() async throws {
@@ -44,13 +44,13 @@ enum GrantTests {
         try Expect.equal(sent.accepted, ["jan@example.org"], "Approved send delivers without a grant")
         do {
             _ = try await Email.Tools.Send().call(.init(account: "work", body: "y", reply_to_uid: 42), in: context)
-            throw TestFlowAssertionFailure(label: "reply", message: "a reply must not read the original without a grant")
+            throw TestAssertionFailure(label: "reply", message: "a reply must not read the original without a grant")
         } catch Email.Failure.accessRequired {
         }
 
         do {
             _ = try await Email.Tools.Search().call(.init(), in: CapabilityContext(services: try CapabilityServices().inserting(MailFixture.runtime(recorder: recorder))))
-            throw TestFlowAssertionFailure(label: "no store", message: "should fail")
+            throw TestAssertionFailure(label: "no store", message: "should fail")
         } catch Email.Failure.accessNotProvided {
         }
     }
