@@ -44,6 +44,12 @@ let package = Package(
             targets: ["AgenticUniFi"]
         ),
 
+        // open copies of papers over .config/papers
+        .library(
+            name: "AgenticPapers",
+            targets: ["AgenticPapers"]
+        ),
+
         .library(
             name: "AgenticProcesses",
             targets: ["AgenticProcesses"]
@@ -113,6 +119,7 @@ let package = Package(
         .package(url: "https://github.com/swift-lco/Search.git", branch: "master"),
         .package(url: "https://github.com/swift-sdk/UniFi.git", branch: "master"),
         .package(url: "https://github.com/swift-sdk/Mail.git", branch: "master"),
+        .package(url: "https://github.com/swift-sdk/Papers.git", branch: "master"),
         .package(url: "https://github.com/swift-lco/Difference.git", branch: "master"),
         .package(url: "https://github.com/swift-lco/Processes.git", branch: "master"),
         .package(url: "https://github.com/lco-langs/Frame.git", branch: "master"),
@@ -129,6 +136,7 @@ let package = Package(
                 "AgenticAppleServices",
                 "AgenticBusiness",
                 "AgenticUniFi",
+                "AgenticPapers",
                 "AgenticProcesses",
                 "AgenticDevelopment",
                 "AgenticGeneral",
@@ -326,6 +334,17 @@ let package = Package(
                 .product(name: "Schema", package: "Schema"),
                 .product(name: "Macros", package: "Macros"),
             ],
+        ),
+
+        .target(
+            name: "AgenticPapers",
+            dependencies: [
+                .product(name: "Agentic", package: "Agentic"),
+                .product(name: "Papers", package: "Papers"),
+                .product(name: "PapersFrame", package: "Papers"),
+                .product(name: "Schema", package: "Schema"),
+                .product(name: "Macros", package: "Macros"),
+            ]
         ),
 
         .target(
